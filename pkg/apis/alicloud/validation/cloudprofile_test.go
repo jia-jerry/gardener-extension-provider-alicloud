@@ -128,6 +128,9 @@ var _ = Describe("CloudProfileConfig validation", func() {
 				})), PointTo(MatchFields(IgnoreExtras, Fields{
 					"Type":  Equal(field.ErrorTypeRequired),
 					"Field": Equal("spec.machineImages[0]"),
+				})), PointTo(MatchFields(IgnoreExtras, Fields{
+					"Type":  Equal(field.ErrorTypeInvalid),
+					"Field": Equal("spec.providerConfig.machineImages[0]"),
 				}))))
 			})
 
@@ -159,6 +162,9 @@ var _ = Describe("CloudProfileConfig validation", func() {
 					"Type":   Equal(field.ErrorTypeRequired),
 					"Detail": Equal("must provide an image mapping for image \"ubuntu\" in providerConfig"),
 					"Field":  Equal("spec.machineImages[0]"),
+				})), PointTo(MatchFields(IgnoreExtras, Fields{
+					"Type":  Equal(field.ErrorTypeInvalid),
+					"Field": Equal("spec.providerConfig.machineImages[0]"),
 				}))))
 			})
 
@@ -203,6 +209,9 @@ var _ = Describe("CloudProfileConfig validation", func() {
 				})), PointTo(MatchFields(IgnoreExtras, Fields{
 					"Type":  Equal(field.ErrorTypeRequired),
 					"Field": Equal("spec.machineImages[0]"),
+				})), PointTo(MatchFields(IgnoreExtras, Fields{
+					"Type":  Equal(field.ErrorTypeInvalid),
+					"Field": Equal("spec.providerConfig.machineImages[0]"),
 				}))))
 			})
 
@@ -356,6 +365,103 @@ var _ = Describe("CloudProfileConfig validation", func() {
 				"Type":   Equal(field.ErrorTypeRequired),
 				"Field":  Equal("spec.machineImages[0].versions[0].capabilityFlavors[1]"),
 				"Detail": ContainSubstring("missing providerConfig mapping for machine image version ubuntu@1.2.3 and architecture: arm64"),
+			}))))
+		})
+
+		It("should fail when providerConfig version has neither regions nor capabilityFlavors in capabilities CloudProfile", func() {
+			cloudProfileConfig = &apisalicloud.CloudProfileConfig{
+				MachineImages: []apisalicloud.MachineImages{{
+					Name: "ubuntu",
+					Versions: []apisalicloud.MachineImageVersion{{
+						Version: "1.2.3",
+						// Neither Regions nor CapabilityFlavors set
+					}},
+				}},
+			}
+			machineImages = []core.MachineImage{{
+				Name: "ubuntu",
+				Versions: []core.MachineImageVersion{{
+					ExpirableVersion: core.ExpirableVersion{Version: "1.2.3"},
+					CapabilityFlavors: []core.MachineImageFlavor{
+						{Capabilities: core.Capabilities{v1beta1constants.ArchitectureName: []string{"amd64"}}},
+					},
+				}},
+			}}
+
+			errorList := ValidateCloudProfileConfig(cloudProfileConfig, machineImages, capabilityDefinitions, fldPath)
+			Expect(errorList).To(ContainElement(PointTo(MatchFields(IgnoreExtras, Fields{
+				"Type":   Equal(field.ErrorTypeRequired),
+				"Field":  Equal("machineImages[0].versions[0].regions"),
+				"Detail": ContainSubstring("must provide at least one region"),
+			}))))
+		})
+
+		It("should fail when providerConfig has an image with no corresponding entry in spec.machineImages", func() {
+			cloudProfileConfig = &apisalicloud.CloudProfileConfig{
+				MachineImages: []apisalicloud.MachineImages{
+					{
+						Name: "ubuntu",
+						Versions: []apisalicloud.MachineImageVersion{{
+							Version: "1.2.3",
+							Regions: []apisalicloud.RegionIDMapping{{Name: "eu-west-1", ID: "ami-1234"}},
+						}},
+					},
+					{
+						// This image is not in spec.machineImages — orphaned providerConfig entry
+						Name: "debian",
+						Versions: []apisalicloud.MachineImageVersion{{
+							Version: "12.0",
+							Regions: []apisalicloud.RegionIDMapping{{Name: "eu-west-1", ID: "ami-5678"}},
+						}},
+					},
+				},
+			}
+			machineImages = []core.MachineImage{{
+				Name: "ubuntu",
+				Versions: []core.MachineImageVersion{{
+					ExpirableVersion:  core.ExpirableVersion{Version: "1.2.3"},
+					CapabilityFlavors: []core.MachineImageFlavor{{Capabilities: core.Capabilities{v1beta1constants.ArchitectureName: []string{"amd64"}}}},
+				}},
+			}}
+
+			errorList := ValidateCloudProfileConfig(cloudProfileConfig, machineImages, capabilityDefinitions, fldPath)
+			Expect(errorList).To(ContainElement(PointTo(MatchFields(IgnoreExtras, Fields{
+				"Type":   Equal(field.ErrorTypeInvalid),
+				"Field":  Equal("spec.providerConfig.machineImages[1]"),
+				"Detail": ContainSubstring("providerConfig machine image \"debian\" has no corresponding entry in spec.machineImages"),
+			}))))
+		})
+
+		It("should fail when providerConfig has a version with no corresponding entry in spec.machineImages", func() {
+			cloudProfileConfig = &apisalicloud.CloudProfileConfig{
+				MachineImages: []apisalicloud.MachineImages{{
+					Name: "ubuntu",
+					Versions: []apisalicloud.MachineImageVersion{
+						{
+							Version: "1.2.3",
+							Regions: []apisalicloud.RegionIDMapping{{Name: "eu-west-1", ID: "ami-1234"}},
+						},
+						{
+							// Version 9.9.9 not in spec.machineImages — orphaned providerConfig version
+							Version: "9.9.9",
+							Regions: []apisalicloud.RegionIDMapping{{Name: "eu-west-1", ID: "ami-9999"}},
+						},
+					},
+				}},
+			}
+			machineImages = []core.MachineImage{{
+				Name: "ubuntu",
+				Versions: []core.MachineImageVersion{{
+					ExpirableVersion:  core.ExpirableVersion{Version: "1.2.3"},
+					CapabilityFlavors: []core.MachineImageFlavor{{Capabilities: core.Capabilities{v1beta1constants.ArchitectureName: []string{"amd64"}}}},
+				}},
+			}}
+
+			errorList := ValidateCloudProfileConfig(cloudProfileConfig, machineImages, capabilityDefinitions, fldPath)
+			Expect(errorList).To(ContainElement(PointTo(MatchFields(IgnoreExtras, Fields{
+				"Type":   Equal(field.ErrorTypeInvalid),
+				"Field":  Equal("spec.providerConfig.machineImages[0].versions[1]"),
+				"Detail": ContainSubstring("providerConfig machine image version ubuntu@9.9.9 has no corresponding entry in spec.machineImages"),
 			}))))
 		})
 	})

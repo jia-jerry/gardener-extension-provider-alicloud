@@ -33,17 +33,17 @@ type MachineImages struct {
 type MachineImageVersion struct {
 	// Version is the version of the image.
 	Version string `json:"version"`
-	// TODO add "// deprecated" once cloudprofiles are migrated to use CapabilityFlavors
 	// Regions is a mapping to the correct ID for the machine image in the supported regions.
-	Regions []RegionIDMapping `json:"regions"`
+	// Deprecated: use CapabilityFlavors instead. This field will be removed once all CloudProfiles are migrated to use machineCapabilities.
+	Regions []RegionIDMapping `json:"regions,omitempty"`
 	// CapabilityFlavors is grouping of region machine image IDs by capabilities.
-	CapabilityFlavors []MachineImageFlavor `json:"capabilityFlavors"`
+	CapabilityFlavors []MachineImageFlavor `json:"capabilityFlavors,omitempty"`
 }
 
 // MachineImageFlavor groups all RegionIDMappings for a specific set of capabilities.
 type MachineImageFlavor struct {
 	// Regions is a mapping to the correct ID for the machine image in the supported regions.
-	Regions []RegionIDMapping `json:"regions"`
+	Regions []RegionIDMapping `json:"regions,omitempty"`
 	// Capabilities that are supported by the machine image IDs in this set.
 	Capabilities gardencorev1beta1.Capabilities `json:"capabilities,omitempty"`
 }

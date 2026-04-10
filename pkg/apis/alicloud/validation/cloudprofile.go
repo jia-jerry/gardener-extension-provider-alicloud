@@ -6,7 +6,6 @@ package validation
 
 import (
 	"fmt"
-	"maps"
 	"slices"
 
 	gardencoreapi "github.com/gardener/gardener/pkg/api"
@@ -154,7 +153,16 @@ func validateMachineImageMapping(machineImages []core.MachineImage, cpConfig *ap
 	allErrs := field.ErrorList{}
 	providerImages := NewProviderImagesContext(cpConfig.MachineImages)
 
-	// validate machine images
+	// Build a lookup for core spec images to support the reverse check below.
+	coreImageVersions := map[string]map[string]struct{}{}
+	for _, machineImage := range machineImages {
+		coreImageVersions[machineImage.Name] = map[string]struct{}{}
+		for _, v := range machineImage.Versions {
+			coreImageVersions[machineImage.Name][v.Version] = struct{}{}
+		}
+	}
+
+	// validate machine images: every core spec entry must have a providerConfig entry
 	for idxImage, machineImage := range machineImages {
 		if len(machineImage.Versions) == 0 {
 			continue
@@ -167,6 +175,23 @@ func validateMachineImageMapping(machineImages []core.MachineImage, cpConfig *ap
 		}
 
 		allErrs = append(allErrs, validateMachineImageVersionMapping(machineImage, machineImagePath, capabilityDefinitions, providerImages)...)
+	}
+
+	// validate reverse: every providerConfig entry must have a corresponding core spec entry
+	providerConfigPath := field.NewPath("spec").Child("providerConfig").Child("machineImages")
+	for idxImage, providerImage := range cpConfig.MachineImages {
+		coreVersions, existsInCore := coreImageVersions[providerImage.Name]
+		if !existsInCore {
+			allErrs = append(allErrs, field.Invalid(providerConfigPath.Index(idxImage), providerImage.Name,
+				fmt.Sprintf("providerConfig machine image %q has no corresponding entry in spec.machineImages", providerImage.Name)))
+			continue
+		}
+		for idxVersion, providerVersion := range providerImage.Versions {
+			if _, existsInCore := coreVersions[providerVersion.Version]; !existsInCore {
+				allErrs = append(allErrs, field.Invalid(providerConfigPath.Index(idxImage).Child("versions").Index(idxVersion), providerVersion.Version,
+					fmt.Sprintf("providerConfig machine image version %s@%s has no corresponding entry in spec.machineImages", providerImage.Name, providerVersion.Version)))
+			}
+		}
 	}
 
 	return allErrs
@@ -223,12 +248,8 @@ func validateImageFlavorMapping(machineImage core.MachineImage, version core.Mac
 			}
 		}
 	} else if len(imageVersion.Regions) > 0 {
-		// Old format: validate against regions with architecture
-		// Collect architectures from regions
-		architecturesMap := utils.CreateMapFromSlice(imageVersion.Regions, func(re apisalicloud.RegionIDMapping) string {
-			return v1beta1constants.ArchitectureAMD64
-		})
-		availableArchitectures := slices.Collect(maps.Keys(architecturesMap))
+		// Old format: regions imply amd64 architecture only
+		availableArchitectures := []string{v1beta1constants.ArchitectureAMD64}
 
 		// For each expected capability flavor, check if the architecture capability is available in regions
 		for idxCapability, defaultedCapabilitySet := range defaultedCapabilityFlavors {

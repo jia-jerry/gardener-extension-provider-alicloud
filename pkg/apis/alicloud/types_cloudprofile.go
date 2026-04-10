@@ -32,8 +32,8 @@ type MachineImages struct {
 type MachineImageVersion struct {
 	// Version is the version of the image.
 	Version string
-	// TODO add "// deprecated" once cloudprofiles are migrated to use CapabilityFlavors
 	// Regions is a mapping to the correct ID for the machine image in the supported regions.
+	// Deprecated: use CapabilityFlavors instead. This field will be removed once all CloudProfiles are migrated to use machineCapabilities.
 	Regions []RegionIDMapping
 	// CapabilityFlavors is grouping of region machine image IDs by capabilities.
 	CapabilityFlavors []MachineImageFlavor
