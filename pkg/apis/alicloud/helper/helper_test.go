@@ -97,6 +97,69 @@ var _ = Describe("Helper", func() {
 				Expect(existingImages).To(HaveLen(1))
 				Expect(existingImages[0]).To(Equal(imageExisting))
 			})
+
+			Context("with capability definitions", func() {
+				var capabilityDefinitions []gardencorev1beta1.CapabilityDefinition
+
+				BeforeEach(func() {
+					capabilityDefinitions = []gardencorev1beta1.CapabilityDefinition{{
+						Name:   v1beta1constants.ArchitectureName,
+						Values: []string{"amd64", "arm64"},
+					}}
+				})
+
+				It("should not append image with identical capabilities (deduplication)", func() {
+					existing := api.MachineImage{
+						Name:         "ubuntu",
+						Version:      "22.04",
+						ID:           "id-amd64",
+						Capabilities: gardencorev1beta1.Capabilities{v1beta1constants.ArchitectureName: []string{"amd64"}},
+					}
+					duplicate := api.MachineImage{
+						Name:         "ubuntu",
+						Version:      "22.04",
+						ID:           "id-amd64-dup",
+						Capabilities: gardencorev1beta1.Capabilities{v1beta1constants.ArchitectureName: []string{"amd64"}},
+					}
+					existingImages := []api.MachineImage{existing}
+					result := AppendMachineImage(existingImages, duplicate, capabilityDefinitions)
+					Expect(result).To(HaveLen(1))
+					Expect(result[0]).To(Equal(existing))
+				})
+
+				It("should append image with different capabilities", func() {
+					amd64Image := api.MachineImage{
+						Name:         "ubuntu",
+						Version:      "22.04",
+						ID:           "id-amd64",
+						Capabilities: gardencorev1beta1.Capabilities{v1beta1constants.ArchitectureName: []string{"amd64"}},
+					}
+					arm64Image := api.MachineImage{
+						Name:         "ubuntu",
+						Version:      "22.04",
+						ID:           "id-arm64",
+						Capabilities: gardencorev1beta1.Capabilities{v1beta1constants.ArchitectureName: []string{"arm64"}},
+					}
+					existingImages := []api.MachineImage{amd64Image}
+					result := AppendMachineImage(existingImages, arm64Image, capabilityDefinitions)
+					Expect(result).To(HaveLen(2))
+					Expect(result).To(ContainElements(amd64Image, arm64Image))
+				})
+
+				It("should preserve capabilities on appended image", func() {
+					arm64Image := api.MachineImage{
+						Name:         "ubuntu",
+						Version:      "22.04",
+						ID:           "id-arm64",
+						Encrypted:    ptr.To(false),
+						Capabilities: gardencorev1beta1.Capabilities{v1beta1constants.ArchitectureName: []string{"arm64"}},
+					}
+					result := AppendMachineImage(nil, arm64Image, capabilityDefinitions)
+					Expect(result).To(HaveLen(1))
+					Expect(result[0].Capabilities).To(Equal(gardencorev1beta1.Capabilities{v1beta1constants.ArchitectureName: []string{"arm64"}}))
+					Expect(result[0].Encrypted).To(Equal(ptr.To(false)))
+				})
+			})
 		})
 
 	DescribeTable("#FindImageForRegion for non capabilities",

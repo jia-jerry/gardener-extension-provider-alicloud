@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -r \"Capabilities\" /Users/I041966/gopath/src/github.com/gardener/gardener-extension-provider-alicloud/pkg/apis/alicloud/*.go)",
+      "Bash(ls:*)",
+      "Bash(go build:*)",
+      "Bash(go test:*)",
+      "Bash(go vet:*)"
+    ]
+  }
+}

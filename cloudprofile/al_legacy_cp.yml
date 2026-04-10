@@ -1,0 +1,147 @@
+apiVersion: core.gardener.cloud/v1beta1
+kind: CloudProfile
+metadata:
+  labels:
+    provider.extensions.gardener.cloud/alicloud: "true"
+  name: alicloud-legacy
+spec:
+  kubernetes:
+    versions:
+    - classification: preview
+      version: 1.34.5
+    - classification: preview
+      expirationDate: "2027-02-03T23:59:59Z"
+      version: 1.34.4
+  machineImages:
+  - name: gardenlinux
+    updateStrategy: minor
+    versions:
+    - architectures:
+      - amd64
+      classification: preview
+      cri:
+      - containerRuntimes:
+        - type: gvisor
+        name: containerd
+      version: 2150.0.0
+    - architectures:
+      - amd64
+      classification: supported
+      cri:
+      - containerRuntimes:
+        - type: gvisor
+        name: containerd
+      version: 1877.13.0
+    - architectures:
+      - amd64
+      classification: deprecated
+      cri:
+      - containerRuntimes:
+        - type: gvisor
+        name: containerd
+      expirationDate: "2026-07-31T23:59:59Z"
+      version: 1877.10.0
+  - name: suse-chost
+    updateStrategy: patch
+    versions:
+    - architectures:
+      - amd64
+      classification: preview
+      cri:
+      - containerRuntimes:
+        - type: gvisor
+        name: containerd
+      version: 15.7.20260204
+    - architectures:
+      - amd64
+      classification: supported
+      cri:
+      - containerRuntimes:
+        - type: gvisor
+        name: containerd
+      version: 15.6.20250819
+    - architectures:
+      - amd64
+      classification: deprecated
+      cri:
+      - containerRuntimes:
+        - type: gvisor
+        name: containerd
+      expirationDate: "2026-04-15T23:59:59Z"
+      version: 15.6.20250611
+  machineTypes:
+  - architecture: amd64
+    cpu: "8"
+    gpu: "0"
+    memory: 32Gi
+    name: ecs.g6.2xlarge
+    usable: true
+  - architecture: amd64
+    cpu: "2"
+    gpu: "0"
+    memory: 16Gi
+    name: ecs.r6.large
+    usable: true
+  providerConfig:
+    apiVersion: alicloud.provider.extensions.gardener.cloud/v1alpha1
+    kind: CloudProfileConfig
+    machineImages:
+    - name: gardenlinux
+      versions:
+      - regions:
+        - id: m-uf67xrc46z95snhdvh90
+          name: cn-shanghai
+        - id: m-bp1aywhq0kit1x5xgyc8
+          name: cn-hangzhou
+        version: 2150.0.0
+      - regions:
+        - id: m-bp11yg724jupyxgcv61j
+          name: cn-hangzhou
+        - id: m-uf6hvbrxclop1jtat17m
+          name: cn-shanghai
+        version: 1877.13.0
+      - regions:
+        - id: m-uf63n3zty62esx53qolr
+          name: cn-shanghai
+        - id: m-bp196lsdf3k91xp2wtco
+          name: cn-hangzhou
+        version: 1877.10.0
+    - name: suse-chost
+      versions:
+      - regions:
+        - id: m-bp1cy0gkrmpy1umvn59n
+          name: cn-hangzhou
+        - id: m-uf6j4yxapuxotwfe92nq
+          name: cn-shanghai
+        version: 15.7.20260204
+      - regions:
+        - id: m-uf6f9i55laytf40t7lme
+          name: cn-shanghai
+        - id: m-bp1bx2vyegvbkuh0i0ty
+          name: cn-hangzhou
+        version: 15.6.20250819
+      - regions:
+        - id: m-bp1ezlof570bpv6znlta
+          name: cn-hangzhou
+        - id: m-uf64rt1crk0bgtihdiju
+          name: cn-shanghai
+        version: 15.6.20250611
+  regions:
+  - name: cn-shanghai
+    zones:
+    - name: cn-shanghai-e
+    - name: cn-shanghai-f
+    - name: cn-shanghai-g
+    - name: cn-shanghai-l
+  type: alicloud
+  volumeTypes:
+  - class: standard
+    name: cloud_efficiency
+    usable: true
+  - class: premium
+    name: cloud_ssd
+    usable: true
+  - class: premium
+    name: cloud_essd
+    usable: true
+

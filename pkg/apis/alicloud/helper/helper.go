@@ -186,20 +186,7 @@ func findMachineImageFlavor(
 				continue
 			}
 
-			// // When no capabilities are defined, only use the old format (regions)
-			// if len(capabilityDefinitions) == 0 {
-			// 	for _, mapping := range version.Regions {
-			// 		if region == mapping.Name {
-			// 			return &api.MachineImageFlavor{
-			// 				Regions:      []api.RegionIDMapping{mapping},
-			// 				Capabilities: gardencorev1beta1.Capabilities{},
-			// 			}, nil
-			// 		}
-			// 	}
-			// 	continue
-			// }
-
-			// When capabilities are defined, support both formats per version:
+			// Support both formats per version:
 			// - New format: capabilityFlavors
 			// - Old format: regions only amd64 architecture (converted to capability flavors)
 			var capabilityFlavors []api.MachineImageFlavor
